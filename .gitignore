@@ -36,3 +36,11 @@ override.tf.json
 *_override.tf.json
 crash.log
 crash.*.log
+
+# Terraform (Sub-folder path)
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/*.tfstate
+terraform/*.tfstate.backup
+terraform/*.tfvars
+terraform/*.pem
