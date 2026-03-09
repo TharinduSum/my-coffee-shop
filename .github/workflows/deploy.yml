@@ -6,8 +6,8 @@ on:
       - main
 
 env:
-  AWS_REGION: us-east-1              # Change to match your terraform/variables.tf aws_region
-  PROJECT_NAME: react-project        # Change to match your terraform/variables.tf project_name
+  AWS_REGION: ap-southeast-1
+  PROJECT_NAME: react-project
 
 jobs:
   # ─────────────────────────────────────────────────────────────────────────────
@@ -18,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       image_tag: ${{ steps.meta.outputs.tag }}
-      ecr_registry: ${{ steps.login-ecr.outputs.registry }}
 
     steps:
       - name: Checkout source
@@ -35,9 +34,9 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Generate image tag
+      - name: Set image tag (short SHA)
         id: meta
-        run: echo "tag=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push Docker image
         env:
@@ -46,14 +45,13 @@ jobs:
         run: |
           IMAGE_URI="$ECR_REGISTRY/${{ env.PROJECT_NAME }}"
 
-          echo "Building image: $IMAGE_URI:$IMAGE_TAG"
+          echo "Building $IMAGE_URI:$IMAGE_TAG ..."
           docker build -t "$IMAGE_URI:$IMAGE_TAG" -t "$IMAGE_URI:latest" .
 
-          echo "Pushing images to ECR..."
           docker push "$IMAGE_URI:$IMAGE_TAG"
           docker push "$IMAGE_URI:latest"
 
-          echo "✅ Successfully pushed $IMAGE_URI:$IMAGE_TAG"
+          echo "✅ Pushed $IMAGE_URI:$IMAGE_TAG"
 
   # ─────────────────────────────────────────────────────────────────────────────
   # Job 2: SSH into EC2 and deploy the new image
@@ -64,14 +62,14 @@ jobs:
     needs: build-and-push
 
     steps:
-      - name: Configure AWS credentials (for ECR login on EC2)
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Get ECR registry URL
+      - name: Resolve ECR registry URL
         id: ecr
         run: |
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
@@ -94,25 +92,23 @@ jobs:
 
             IMAGE_URI="$ECR_REGISTRY/$PROJECT_NAME"
 
-            echo "📦 Authenticating Docker to ECR..."
+            echo "📦 Logging into ECR..."
             aws ecr get-login-password --region "$AWS_REGION" | \
               docker login --username AWS --password-stdin "$ECR_REGISTRY"
 
-            echo "⬇️  Pulling image: $IMAGE_URI:$IMAGE_TAG"
+            echo "⬇️  Pulling $IMAGE_URI:$IMAGE_TAG ..."
             docker pull "$IMAGE_URI:$IMAGE_TAG"
 
-            echo "🛑 Stopping existing container (if running)..."
+            echo "🛑 Stopping existing container..."
             docker stop "$PROJECT_NAME" 2>/dev/null || true
             docker rm   "$PROJECT_NAME" 2>/dev/null || true
 
-            echo "🚀 Starting new container on port 80..."
+            echo "🚀 Starting container on port 80..."
             docker run -d \
               --name "$PROJECT_NAME" \
               --restart unless-stopped \
               -p 80:80 \
               "$IMAGE_URI:$IMAGE_TAG"
 
-            echo "🧹 Pruning old images..."
             docker image prune -f
-
-            echo "✅ Deployment complete! App running at http://$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4)"
+            echo "✅ Deployed $IMAGE_TAG — http://$(curl -sf http://169.254.169.254/latest/meta-data/public-ipv4)"
