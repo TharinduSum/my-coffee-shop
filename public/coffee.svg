@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Cup body -->
+  <rect x="15" y="40" width="55" height="42" rx="6" ry="6" fill="#6F4E37"/>
+  <!-- Cup rim -->
+  <rect x="12" y="34" width="61" height="10" rx="5" ry="5" fill="#8B6347"/>
+  <!-- Handle -->
+  <path d="M70 50 Q90 50 90 62 Q90 74 70 74" stroke="#8B6347" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <!-- Steam lines -->
+  <path d="M30 26 Q33 18 30 10" stroke="#C4A882" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M43 28 Q46 18 43 8"  stroke="#C4A882" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M56 26 Q59 18 56 10" stroke="#C4A882" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <!-- Coffee surface inside cup -->
+  <ellipse cx="42" cy="44" rx="25" ry="5" fill="#3B1F0E" opacity="0.5"/>
+</svg>
