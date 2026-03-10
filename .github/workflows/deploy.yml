@@ -79,7 +79,9 @@ jobs:
             --group-name ${{ env.PROJECT_NAME }}-sg \
             --protocol tcp \
             --port 22 \
-            --cidr ${{ steps.ip.outputs.ipv4 }}/32
+            --cidr ${{ steps.ip.outputs.ipv4 }}/32 || true
+          echo "Waiting 10 seconds for AWS to update..."
+          sleep 10
 
       - name: Resolve ECR registry URL
         id: ecr
