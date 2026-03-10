@@ -44,17 +44,12 @@ jobs:
           IMAGE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
           IMAGE_URI="$ECR_REGISTRY/${{ env.PROJECT_NAME }}"
-
-          echo "Building $IMAGE_URI:$IMAGE_TAG ..."
           docker build -t "$IMAGE_URI:$IMAGE_TAG" -t "$IMAGE_URI:latest" .
-
           docker push "$IMAGE_URI:$IMAGE_TAG"
           docker push "$IMAGE_URI:latest"
 
-          echo "✅ Pushed $IMAGE_URI:$IMAGE_TAG"
-
   # ─────────────────────────────────────────────────────────────────────────────
-  # Job 2: SSH into EC2 and deploy the new image
+  # Job 2: SSH into EC2 and deploy (with Dynamic Security Group Update)
   # ─────────────────────────────────────────────────────────────────────────────
   deploy:
     name: Deploy to EC2
@@ -62,12 +57,29 @@ jobs:
     needs: build-and-push
 
     steps:
+      - name: Checkout source (Required for AWS CLI tasks)
+        uses: actions/checkout@v4
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
+
+      # 1. Get the current IP address used by GitHub Actions
+      - name: Get GitHub Actions IP
+        id: ip
+        run: echo "ipv4=$(curl -s https://checkip.amazonaws.com)" >> "$GITHUB_OUTPUT"
+
+      # 2. Temporarily allow this IP for port 22 in the AWS Security Group
+      - name: Add GitHub IP to Security Group
+        run: |
+          aws ec2 authorize-security-group-ingress \
+            --group-name ${{ env.PROJECT_NAME }}-sg \
+            --protocol tcp \
+            --port 22 \
+            --cidr ${{ steps.ip.outputs.ipv4 }}/32
 
       - name: Resolve ECR registry URL
         id: ecr
@@ -89,26 +101,21 @@ jobs:
           envs: ECR_REGISTRY,PROJECT_NAME,AWS_REGION,IMAGE_TAG
           script: |
             set -e
-
             IMAGE_URI="$ECR_REGISTRY/$PROJECT_NAME"
-
-            echo "📦 Logging into ECR..."
-            aws ecr get-login-password --region "$AWS_REGION" | \
-              docker login --username AWS --password-stdin "$ECR_REGISTRY"
-
-            echo "⬇️  Pulling $IMAGE_URI:$IMAGE_TAG ..."
+            aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
             docker pull "$IMAGE_URI:$IMAGE_TAG"
-
-            echo "🛑 Stopping existing container..."
             docker stop "$PROJECT_NAME" 2>/dev/null || true
             docker rm   "$PROJECT_NAME" 2>/dev/null || true
-
-            echo "🚀 Starting container on port 80..."
-            docker run -d \
-              --name "$PROJECT_NAME" \
-              --restart unless-stopped \
-              -p 80:80 \
-              "$IMAGE_URI:$IMAGE_TAG"
-
+            docker run -d --name "$PROJECT_NAME" --restart unless-stopped -p 80:80 "$IMAGE_URI:$IMAGE_TAG"
             docker image prune -f
-            echo "✅ Deployed $IMAGE_TAG — http://$(curl -sf http://169.254.169.254/latest/meta-data/public-ipv4)"
+
+      # 3. Remove the temporarily allowed IP from the security group
+      #    (Runs whether the deployment succeeds or fails)
+      - name: Remove GitHub IP from Security Group
+        if: always()
+        run: |
+          aws ec2 revoke-security-group-ingress \
+            --group-name ${{ env.PROJECT_NAME }}-sg \
+            --protocol tcp \
+            --port 22 \
+            --cidr ${{ steps.ip.outputs.ipv4 }}/32
