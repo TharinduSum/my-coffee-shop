@@ -80,8 +80,8 @@ jobs:
             --protocol tcp \
             --port 22 \
             --cidr ${{ steps.ip.outputs.ipv4 }}/32 || true
-          echo "Waiting 10 seconds for AWS to update..."
-          sleep 10
+          echo "Waiting 15 seconds for AWS to update..."
+          sleep 15
 
       - name: Resolve ECR registry URL
         id: ecr
