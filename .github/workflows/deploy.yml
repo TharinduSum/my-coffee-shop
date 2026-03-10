@@ -76,7 +76,7 @@ jobs:
       - name: Add GitHub IP to Security Group
         run: |
           aws ec2 authorize-security-group-ingress \
-            --group-name ${{ env.PROJECT_NAME }}-sg \
+            --group-id sg-0613ebb516b2efa95 \
             --protocol tcp \
             --port 22 \
             --cidr ${{ steps.ip.outputs.ipv4 }}/32 || true
@@ -117,7 +117,7 @@ jobs:
         if: always()
         run: |
           aws ec2 revoke-security-group-ingress \
-            --group-name ${{ env.PROJECT_NAME }}-sg \
+            --group-id sg-0613ebb516b2efa95 \
             --protocol tcp \
             --port 22 \
             --cidr ${{ steps.ip.outputs.ipv4 }}/32
