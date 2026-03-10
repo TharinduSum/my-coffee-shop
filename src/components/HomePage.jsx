@@ -2,18 +2,18 @@ import React, { useState } from 'react';
 import './HomePage.css';
 
 const menuItems = [
-  { emoji: '☕', name: 'Espresso', desc: 'Bold & intense single shot', price: '$3.50' },
-  { emoji: '🥛', name: 'Flat White', desc: 'Velvety smooth microfoam', price: '$4.80' },
-  { emoji: '🧊', name: 'Cold Brew', desc: '18-hour slow-steeped blend', price: '$5.20' },
-  { emoji: '🍪', name: 'Latte Art', desc: 'Rosette poured with love', price: '$5.50' },
-  { emoji: '🫖', name: 'Pour Over', desc: 'Hand-crafted single origin', price: '$6.00' },
-  { emoji: '🍫', name: 'Mocha', desc: 'Rich chocolate espresso', price: '$5.00' },
+  { emoji: '☕', name: 'Espresso', desc: 'Bold & intense single shot', price: 'Rs.1050' },
+  { emoji: '🥛', name: 'Flat White', desc: 'Velvety smooth microfoam', price: 'Rs.1250' },
+  { emoji: '🧊', name: 'Cold Brew', desc: '18-hour slow-steeped blend', price: 'Rs.1500' },
+  { emoji: '🍪', name: 'Latte Art', desc: 'Rosette poured with love', price: 'Rs.1800' },
+  { emoji: '🫖', name: 'Pour Over', desc: 'Hand-crafted single origin', price: 'Rs.2000' },
+  { emoji: '🍫', name: 'Mocha', desc: 'Rich chocolate espresso', price: 'Rs.2200' },
 ];
 
 const testimonials = [
-  { name: 'Sarah K.', text: 'The best latte I have ever had. The atmosphere is just perfect for working.', stars: 5 },
-  { name: 'James T.', text: 'Their cold brew is life-changing. I come here every single morning!', stars: 5 },
-  { name: 'Mia L.', text: 'Cozy, warm, and the baristas truly care about craft. My favourite spot.', stars: 5 },
+  { name: 'Sachini K.', text: 'The best latte I have ever had. The atmosphere is just perfect for working.', stars: 5 },
+  { name: 'Gihan T.', text: 'Their cold brew is life-changing. I come here every single morning!', stars: 5 },
+  { name: 'Tharindu S.', text: 'Cozy, warm, and the baristas truly care about craft. My favourite spot.', stars: 5 },
 ];
 
 export default function HomePage() {
@@ -154,7 +154,7 @@ export default function HomePage() {
           <div className="visit__details">
             <div>
               <h4>📍 Address</h4>
-              <p>42 Roastery Lane, Coffee District,<br />Melbourne VIC 3000</p>
+              <p>No.42, School Lane, Kuruwita,<br />Ratnapura Sabaragamuwa 70000</p>
             </div>
             <div>
               <h4>🕐 Hours</h4>
@@ -162,7 +162,7 @@ export default function HomePage() {
             </div>
             <div>
               <h4>📞 Contact</h4>
-              <p>+61 3 9000 1234<br />hello@brewedhaven.com</p>
+              <p>+94 77 666 66661<br />hello@brewedhaven.com</p>
             </div>
           </div>
           <a href="mailto:hello@brewedhaven.com" className="btn btn--primary btn--lg" style={{ marginTop: '2rem' }}>
